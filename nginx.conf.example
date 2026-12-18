@@ -147,6 +147,42 @@ http {
             proxy_ssl_protocols TLSv1.2 TLSv1.3;
         }
 
+        # Ubuntu Archive - Packages (long cache). Must come before the generic location below
+        location ~ ^/archive\.ubuntu\.com/ubuntu/pool/(.*)$ {
+            set $upstream_domain "archive.ubuntu.com";
+            set $upstream_path "/ubuntu/pool/$1";
+
+            proxy_cache_valid 200 365d;
+
+            proxy_pass https://$upstream_domain$upstream_path$is_args$args;
+            proxy_cache_key "$upstream_domain$upstream_path$is_args$args";
+            proxy_set_header Host $upstream_domain;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+
+            proxy_ssl_server_name on;
+            proxy_ssl_protocols TLSv1.2 TLSv1.3;
+        }
+
+        # Ubuntu Archive - Metadata (dists/, indices; short cache)
+        location ~ ^/archive\.ubuntu\.com/(.*)$ {
+            set $upstream_domain "archive.ubuntu.com";
+            set $upstream_path "/$1";
+
+            proxy_cache_valid 200 5m;
+
+            proxy_pass https://$upstream_domain$upstream_path$is_args$args;
+            proxy_cache_key "$upstream_domain$upstream_path$is_args$args";
+            proxy_set_header Host $upstream_domain;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+
+            proxy_ssl_server_name on;
+            proxy_ssl_protocols TLSv1.2 TLSv1.3;
+        }
+
         # ==========================================
         # STATUS/HEALTH CHECK ENDPOINT
         # ==========================================
@@ -163,7 +199,7 @@ http {
         
         location / {
             access_log /var/log/nginx/blocked.log main;
-            return 403 "403 Forbidden: Only whitelisted repositories are allowed.\nAllowed:  apt.grafana.com, rpm.grafana.com\n";
+            return 403 "403 Forbidden: Only whitelisted repositories are allowed.\nAllowed:  apt.grafana.com, rpm.grafana.com, archive.ubuntu.com\n";
             add_header Content-Type text/plain;
         }
     }
